@@ -3,6 +3,9 @@ import { defineConfig } from "vitest/config";
 
 // https://vite.dev/config/ and https://vitest.dev/config/
 export default defineConfig({
+  // The Pages deploy workflow sets VITE_BASE so assets resolve under
+  // /redux-example/; local dev and builds keep the root base.
+  base: process.env.VITE_BASE ?? "/",
   plugins: [react()],
   build: {
     rolldownOptions: {
