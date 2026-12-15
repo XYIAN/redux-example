@@ -2,6 +2,7 @@
   "name": "redux-example",
   "private": true,
   "version": "0.0.0",
+  "license": "MIT",
   "description": "A compact habit tracker built as a Redux Toolkit + React 19 + MUI reference app.",
   "type": "module",
   "engines": {
