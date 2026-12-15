@@ -8,22 +8,37 @@ import {
   Stack,
   TextField,
 } from "@mui/material";
-import { useState, type FormEvent } from "react";
-import { useAppDispatch } from "../../app/hooks";
+import { useRef, useState, type FormEvent } from "react";
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import { addHabit, type Frequency } from "./habitsSlice";
+import { selectHabits } from "./selectors";
 
 export const MAX_NAME_LENGTH = 60;
 
 export default function AddHabitForm() {
   const dispatch = useAppDispatch();
+  const habits = useAppSelector(selectHabits);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [frequency, setFrequency] = useState<Frequency>("daily");
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!name.trim()) {
-      setError("Enter a habit name.");
+    const trimmed = name.trim();
+    const isDuplicate = habits.some(
+      (habit) => habit.name.toLowerCase() === trimmed.toLowerCase(),
+    );
+    const problem = !trimmed
+      ? "Enter a habit name."
+      : isDuplicate
+        ? `You already track "${trimmed}".`
+        : null;
+    if (problem) {
+      setError(problem);
+      // Move focus to the field so screen readers announce the error, which
+      // is linked to the input through aria-describedby.
+      inputRef.current?.focus();
       return;
     }
     dispatch(addHabit({ name, frequency }));
@@ -42,6 +57,7 @@ export default function AddHabitForm() {
       <TextField
         id="habit-name"
         label="Habit name"
+        inputRef={inputRef}
         value={name}
         onChange={(event) => {
           setName(event.target.value);

@@ -50,6 +50,33 @@ describe("AddHabitForm", () => {
     expect(store.getState().habits.habits).toHaveLength(0);
     expect(nameInput).toHaveAttribute("aria-invalid", "true");
     expect(nameInput).toHaveAccessibleDescription("Enter a habit name.");
+    expect(nameInput).toHaveFocus();
+  });
+
+  it("rejects a name that is already tracked, ignoring case", async () => {
+    const { store, user } = renderWithProviders(<AddHabitForm />, {
+      preloadedState: {
+        habits: {
+          habits: [
+            {
+              id: "h1",
+              name: "Read",
+              frequency: "daily",
+              completedDates: [],
+              createdAt: "2026-12-01T09:00:00.000Z",
+            },
+          ],
+        },
+      },
+    });
+    const nameInput = screen.getByLabelText(/habit name/i);
+
+    await user.type(nameInput, "  read {Enter}");
+
+    expect(store.getState().habits.habits).toHaveLength(1);
+    expect(nameInput).toHaveAttribute("aria-invalid", "true");
+    expect(nameInput).toHaveAccessibleDescription('You already track "read".');
+    expect(nameInput).toHaveFocus();
   });
 
   it("clears the error once the user starts typing", async () => {
