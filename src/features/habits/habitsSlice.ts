@@ -1,5 +1,5 @@
 import { createSlice, nanoid, type PayloadAction } from "@reduxjs/toolkit";
-import type { DateKey } from "./dates";
+import { toPeriodNumber, type DateKey } from "./dates";
 
 export const FREQUENCIES = ["daily", "weekly"] as const;
 export type Frequency = (typeof FREQUENCIES)[number];
@@ -44,6 +44,11 @@ export const habitsSlice = createSlice({
         };
       },
     },
+    /**
+     * Toggles the habit's completion for the period containing `date`: the
+     * day for daily habits, the ISO week for weekly ones. If the period is
+     * already complete its completions are removed, otherwise `date` is added.
+     */
     toggleCompletion(
       state,
       action: PayloadAction<{ id: string; date: DateKey }>,
@@ -51,8 +56,12 @@ export const habitsSlice = createSlice({
       const habit = state.habits.find((h) => h.id === action.payload.id);
       if (!habit) return;
       const { date } = action.payload;
-      if (habit.completedDates.includes(date)) {
-        habit.completedDates = habit.completedDates.filter((d) => d !== date);
+      const period = toPeriodNumber(date, habit.frequency);
+      const otherPeriods = habit.completedDates.filter(
+        (d) => toPeriodNumber(d, habit.frequency) !== period,
+      );
+      if (otherPeriods.length < habit.completedDates.length) {
+        habit.completedDates = otherPeriods;
       } else {
         habit.completedDates.push(date);
         habit.completedDates.sort();
@@ -62,6 +71,15 @@ export const habitsSlice = createSlice({
       const index = state.habits.findIndex((h) => h.id === action.payload);
       if (index !== -1) state.habits.splice(index, 1);
     },
+    /** Puts a removed habit back at its previous position (undo delete). */
+    habitRestored(
+      state,
+      action: PayloadAction<{ habit: Habit; index: number }>,
+    ) {
+      const { habit, index } = action.payload;
+      if (state.habits.some((h) => h.id === habit.id)) return;
+      state.habits.splice(index, 0, habit);
+    },
     /** Replaces all habits, e.g. after another tab saved a newer list. */
     habitsReplaced(state, action: PayloadAction<Habit[]>) {
       state.habits = action.payload;
@@ -69,6 +87,11 @@ export const habitsSlice = createSlice({
   },
 });
 
-export const { addHabit, toggleCompletion, removeHabit, habitsReplaced } =
-  habitsSlice.actions;
+export const {
+  addHabit,
+  toggleCompletion,
+  removeHabit,
+  habitRestored,
+  habitsReplaced,
+} = habitsSlice.actions;
 export default habitsSlice.reducer;

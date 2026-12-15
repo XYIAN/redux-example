@@ -31,16 +31,36 @@ describe("habit selectors", () => {
     const summaries = selectHabitSummaries(setup().getState(), "2026-12-14");
 
     expect(summaries).toEqual([
-      expect.objectContaining({ id: "h1", completedToday: true, streak: 2 }),
-      expect.objectContaining({ id: "h2", completedToday: false, streak: 1 }),
+      expect.objectContaining({
+        id: "h1",
+        completedThisPeriod: true,
+        streak: 2,
+      }),
+      expect.objectContaining({
+        id: "h2",
+        completedThisPeriod: false,
+        streak: 1,
+      }),
     ]);
+  });
+
+  it("counts a weekly habit as done for the rest of its week", () => {
+    // Tuesday 8 December 2026 and Sunday 13 December share an ISO week.
+    const sunday = selectHabitSummaries(setup().getState(), "2026-12-13");
+    expect(sunday[1]).toMatchObject({ completedThisPeriod: true, streak: 1 });
   });
 
   it("reflects the passage of time", () => {
     const summaries = selectHabitSummaries(setup().getState(), "2026-12-22");
 
-    expect(summaries[0]).toMatchObject({ completedToday: false, streak: 0 });
-    expect(summaries[1]).toMatchObject({ completedToday: false, streak: 0 });
+    expect(summaries[0]).toMatchObject({
+      completedThisPeriod: false,
+      streak: 0,
+    });
+    expect(summaries[1]).toMatchObject({
+      completedThisPeriod: false,
+      streak: 0,
+    });
   });
 
   it("is memoized on state and date", () => {
@@ -54,6 +74,6 @@ describe("habit selectors", () => {
 
     store.dispatch(toggleCompletion({ id: "h1", date: "2026-12-15" }));
     const updated = selectHabitSummaries(store.getState(), "2026-12-15");
-    expect(updated[0]).toMatchObject({ completedToday: true, streak: 3 });
+    expect(updated[0]).toMatchObject({ completedThisPeriod: true, streak: 3 });
   });
 });

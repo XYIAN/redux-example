@@ -1,4 +1,8 @@
-import { screen, within } from "@testing-library/react";
+import {
+  screen,
+  waitForElementToBeRemoved,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import HabitList from "./HabitList";
@@ -61,28 +65,44 @@ describe("HabitList", () => {
   it("marks a habit complete for today and undoes it", async () => {
     const { store, user } = renderList();
 
-    const markButton = screen.getByRole("button", {
-      name: "Mark Read complete for today",
-    });
-    expect(markButton).toHaveAttribute("aria-pressed", "false");
+    // The name stays constant; aria-pressed carries the toggle state.
+    const toggle = screen.getByRole("button", { name: "Read done today" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
 
-    await user.click(markButton);
+    await user.click(toggle);
 
     expect(store.getState().habits.habits[0].completedDates).toContain(
       "2026-12-16",
     );
-    const undoButton = screen.getByRole("button", {
-      name: "Undo today's completion of Read",
-    });
-    expect(undoButton).toHaveAttribute("aria-pressed", "true");
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("3 days in a row")).toBeInTheDocument();
 
-    await user.click(undoButton);
+    await user.click(toggle);
 
     expect(store.getState().habits.habits[0].completedDates).not.toContain(
       "2026-12-16",
     );
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByText("2 days in a row")).toBeInTheDocument();
+  });
+
+  it("shows a weekly habit done earlier this week as done", async () => {
+    const { store, user } = renderList();
+
+    // Completed on Monday 14 December; today is Wednesday 16 December.
+    const toggle = screen.getByRole("button", {
+      name: "Long run done this week",
+    });
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(toggle);
+
+    expect(store.getState().habits.habits[1].completedDates).toEqual([
+      "2026-12-01",
+      "2026-12-08",
+    ]);
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("2 weeks in a row")).toBeInTheDocument();
   });
 
   it("deletes a habit", async () => {
@@ -92,6 +112,33 @@ describe("HabitList", () => {
 
     expect(store.getState().habits.habits.map((h) => h.id)).toEqual(["h2"]);
     expect(screen.queryByText("Read")).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent('Deleted "Read"');
+  });
+
+  it("restores a deleted habit, with its history, at its old position", async () => {
+    const { store, user } = renderList();
+
+    await user.click(screen.getByRole("button", { name: "Delete Read" }));
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+
+    expect(store.getState().habits.habits).toEqual(habits);
+    expect(
+      within(screen.getByRole("list", { name: "Habits" })).getAllByRole(
+        "listitem",
+      )[0],
+    ).toHaveTextContent("Read");
+    await waitForElementToBeRemoved(() => screen.queryByRole("alert"));
+  });
+
+  it("keeps the undo offer when clicking elsewhere, but not after Escape", async () => {
+    const { user } = renderList();
+
+    await user.click(screen.getByRole("button", { name: "Delete Read" }));
+    await user.click(document.body);
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    await waitForElementToBeRemoved(() => screen.queryByRole("alert"));
   });
 
   it("returns to the empty state after the last habit is deleted", async () => {
@@ -102,5 +149,6 @@ describe("HabitList", () => {
     await user.click(screen.getByRole("button", { name: "Delete Read" }));
 
     expect(screen.getByText(/no habits yet/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
   });
 });

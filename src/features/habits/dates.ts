@@ -1,3 +1,5 @@
+import type { Frequency } from "./habitsSlice";
+
 /**
  * Calendar dates are stored as local "YYYY-MM-DD" keys rather than ISO
  * timestamps. A habit completed at 11pm in Los Angeles belongs to that local
@@ -38,4 +40,14 @@ export function toDayNumber(key: DateKey): number {
 export function toWeekNumber(dayNumber: number): number {
   // 1970-01-01 was a Thursday, so its week started three days earlier.
   return Math.floor((dayNumber + 3) / 7);
+}
+
+/**
+ * The period a day belongs to for a habit's frequency: the day itself for
+ * daily habits, its ISO week for weekly ones. Days in the same period map to
+ * the same number and consecutive periods to consecutive numbers.
+ */
+export function toPeriodNumber(key: DateKey, frequency: Frequency): number {
+  const day = toDayNumber(key);
+  return frequency === "daily" ? day : toWeekNumber(day);
 }

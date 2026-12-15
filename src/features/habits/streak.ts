@@ -1,4 +1,4 @@
-import { toDayNumber, toWeekNumber, type DateKey } from "./dates";
+import { toPeriodNumber, type DateKey } from "./dates";
 import type { Frequency } from "./habitsSlice";
 
 /**
@@ -14,11 +14,7 @@ export function calculateStreak(
   frequency: Frequency,
   today: DateKey,
 ): number {
-  const toPeriod =
-    frequency === "daily"
-      ? (key: DateKey) => toDayNumber(key)
-      : (key: DateKey) => toWeekNumber(toDayNumber(key));
-
+  const toPeriod = (key: DateKey) => toPeriodNumber(key, frequency);
   const currentPeriod = toPeriod(today);
   const periods = new Set(
     completedDates.map(toPeriod).filter((period) => period <= currentPeriod),

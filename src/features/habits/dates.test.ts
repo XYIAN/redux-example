@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { isDateKey, toDateKey, toDayNumber, toWeekNumber } from "./dates";
+import {
+  isDateKey,
+  toDateKey,
+  toDayNumber,
+  toPeriodNumber,
+  toWeekNumber,
+} from "./dates";
 
 // Node re-reads process.env.TZ on assignment, so each test can pick a zone.
 const originalTz = process.env.TZ;
@@ -77,5 +83,25 @@ describe("toWeekNumber", () => {
   it("handles weeks that span a year boundary", () => {
     // 29 December 2025 (Monday) to 4 January 2026 (Sunday).
     expect(week("2025-12-29")).toBe(week("2026-01-04"));
+  });
+});
+
+describe("toPeriodNumber", () => {
+  it("uses the day for daily habits", () => {
+    expect(toPeriodNumber("2026-12-15", "daily")).toBe(
+      toDayNumber("2026-12-15"),
+    );
+    expect(toPeriodNumber("2026-12-15", "daily")).not.toBe(
+      toPeriodNumber("2026-12-14", "daily"),
+    );
+  });
+
+  it("uses the ISO week for weekly habits", () => {
+    expect(toPeriodNumber("2026-12-15", "weekly")).toBe(
+      toPeriodNumber("2026-12-14", "weekly"),
+    );
+    expect(toPeriodNumber("2026-12-21", "weekly")).toBe(
+      toPeriodNumber("2026-12-14", "weekly") + 1,
+    );
   });
 });

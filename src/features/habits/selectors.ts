@@ -1,11 +1,12 @@
 import { createSelector } from "@reduxjs/toolkit";
 import type { RootState } from "../../app/store";
-import type { DateKey } from "./dates";
+import { toPeriodNumber, type DateKey } from "./dates";
 import type { Habit } from "./habitsSlice";
 import { calculateStreak } from "./streak";
 
 export interface HabitSummary extends Habit {
-  completedToday: boolean;
+  /** Done today (daily habits) or at any point this ISO week (weekly). */
+  completedThisPeriod: boolean;
   streak: number;
 }
 
@@ -18,9 +19,14 @@ export const selectHabits = (state: RootState) => state.habits.habits;
 export const selectHabitSummaries = createSelector(
   [selectHabits, (_state: RootState, today: DateKey) => today],
   (habits, today): HabitSummary[] =>
-    habits.map((habit) => ({
-      ...habit,
-      completedToday: habit.completedDates.includes(today),
-      streak: calculateStreak(habit.completedDates, habit.frequency, today),
-    })),
+    habits.map((habit) => {
+      const currentPeriod = toPeriodNumber(today, habit.frequency);
+      return {
+        ...habit,
+        completedThisPeriod: habit.completedDates.some(
+          (date) => toPeriodNumber(date, habit.frequency) === currentPeriod,
+        ),
+        streak: calculateStreak(habit.completedDates, habit.frequency, today),
+      };
+    }),
 );

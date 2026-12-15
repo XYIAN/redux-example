@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import reducer, {
   addHabit,
+  habitRestored,
   habitsReplaced,
   initialState,
   removeHabit,
@@ -85,6 +86,36 @@ describe("habits reducer", () => {
       expect(next.habits[0].completedDates).toEqual(["2026-12-13"]);
     });
 
+    it("marks a weekly habit done for the week containing the date", () => {
+      // Tuesday 8 December 2026 is in the week before Wednesday 16 December.
+      const state = stateWith(
+        habit({ frequency: "weekly", completedDates: ["2026-12-08"] }),
+      );
+      const next = reducer(
+        state,
+        toggleCompletion({ id: "h1", date: "2026-12-16" }),
+      );
+      expect(next.habits[0].completedDates).toEqual([
+        "2026-12-08",
+        "2026-12-16",
+      ]);
+    });
+
+    it("undoes a weekly habit done earlier in the same week", () => {
+      // Monday 14 and Wednesday 16 December 2026 share an ISO week.
+      const state = stateWith(
+        habit({
+          frequency: "weekly",
+          completedDates: ["2026-12-08", "2026-12-14", "2026-12-15"],
+        }),
+      );
+      const next = reducer(
+        state,
+        toggleCompletion({ id: "h1", date: "2026-12-16" }),
+      );
+      expect(next.habits[0].completedDates).toEqual(["2026-12-08"]);
+    });
+
     it("only changes the targeted habit", () => {
       const other = habit({ id: "h2", name: "Run" });
       const state = stateWith(habit(), other);
@@ -113,6 +144,32 @@ describe("habits reducer", () => {
     it("ignores unknown ids", () => {
       const state = stateWith(habit());
       expect(reducer(state, removeHabit("missing"))).toBe(state);
+    });
+  });
+
+  describe("habitRestored", () => {
+    it("puts a removed habit back at its previous position", () => {
+      const removed = habit({ id: "h2", name: "Run" });
+      const state = stateWith(habit(), habit({ id: "h3", name: "Swim" }));
+      const next = reducer(state, habitRestored({ habit: removed, index: 1 }));
+      expect(next.habits.map((h) => h.id)).toEqual(["h1", "h2", "h3"]);
+      expect(next.habits[1]).toEqual(removed);
+    });
+
+    it("appends when the old position no longer exists", () => {
+      const removed = habit({ id: "h2", name: "Run" });
+      const next = reducer(
+        stateWith(),
+        habitRestored({ habit: removed, index: 3 }),
+      );
+      expect(next.habits).toEqual([removed]);
+    });
+
+    it("does not duplicate a habit that is still present", () => {
+      const state = stateWith(habit());
+      expect(reducer(state, habitRestored({ habit: habit(), index: 0 }))).toBe(
+        state,
+      );
     });
   });
 
