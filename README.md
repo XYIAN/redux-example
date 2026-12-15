@@ -95,3 +95,7 @@ Tests live next to the code they cover and run in Vitest with jsdom.
 ## Continuous integration
 
 GitHub Actions runs on every push to `main` and on pull requests: `npm ci`, lint, format check, type check, tests with coverage, and a production build on the Node version in `.nvmrc`, plus tests and build on Node 22 and 24. Dependabot checks npm packages and GitHub Actions weekly, grouping minor and patch updates.
+
+## License
+
+Released under the [MIT License](LICENSE).
