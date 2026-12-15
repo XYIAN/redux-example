@@ -13,6 +13,11 @@ interface PersistedHabits {
   habits: Habit[];
 }
 
+/** A saved payload before its individual habits have been validated. */
+type PersistedEnvelope = Omit<PersistedHabits, "habits"> & {
+  habits: unknown[];
+};
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
@@ -28,26 +33,38 @@ function isHabit(value: unknown): value is Habit {
   );
 }
 
-function isPersistedHabits(value: unknown): value is PersistedHabits {
+function isPersistedEnvelope(value: unknown): value is PersistedEnvelope {
   return (
     isRecord(value) &&
     value.version === STORAGE_VERSION &&
-    Array.isArray(value.habits) &&
-    value.habits.every(isHabit)
+    Array.isArray(value.habits)
   );
 }
 
+/** Keeps valid habits, dropping malformed entries and repeated ids. */
+function sanitizeHabits(values: readonly unknown[]): Habit[] {
+  const seen = new Set<string>();
+  return values.filter((value): value is Habit => {
+    if (!isHabit(value) || seen.has(value.id)) return false;
+    seen.add(value.id);
+    return true;
+  });
+}
+
 /**
- * Reads previously saved habits. Anything missing, unparsable or not matching
- * the expected shape yields `undefined`, so the app falls back to its initial
- * state instead of crashing on bad data.
+ * Reads previously saved habits. A missing, unparsable or unknown payload
+ * yields `undefined`, so the app falls back to its initial state instead of
+ * crashing. Individual malformed habits are dropped rather than discarding
+ * the whole list, which would otherwise be overwritten on the next save.
  */
 export function loadHabitsState(storage: Storage): HabitsState | undefined {
   try {
     const raw = storage.getItem(STORAGE_KEY);
     if (raw === null) return undefined;
     const parsed: unknown = JSON.parse(raw);
-    return isPersistedHabits(parsed) ? { habits: parsed.habits } : undefined;
+    return isPersistedEnvelope(parsed)
+      ? { habits: sanitizeHabits(parsed.habits) }
+      : undefined;
   } catch {
     return undefined;
   }

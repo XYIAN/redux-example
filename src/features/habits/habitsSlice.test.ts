@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import reducer, {
   addHabit,
+  habitsReplaced,
   initialState,
   removeHabit,
   toggleCompletion,
@@ -112,6 +113,14 @@ describe("habits reducer", () => {
     it("ignores unknown ids", () => {
       const state = stateWith(habit());
       expect(reducer(state, removeHabit("missing"))).toBe(state);
+    });
+  });
+
+  describe("habitsReplaced", () => {
+    it("replaces the whole list", () => {
+      const replacement = [habit({ id: "h9", name: "Write" })];
+      const next = reducer(stateWith(habit()), habitsReplaced(replacement));
+      expect(next.habits).toEqual(replacement);
     });
   });
 });

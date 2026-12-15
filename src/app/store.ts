@@ -3,7 +3,7 @@ import {
   configureStore,
   createListenerMiddleware,
 } from "@reduxjs/toolkit";
-import { habitsSlice } from "../features/habits/habitsSlice";
+import { habitsReplaced, habitsSlice } from "../features/habits/habitsSlice";
 import { saveHabitsState } from "./persistence";
 
 const rootReducer = combineSlices(habitsSlice);
@@ -25,8 +25,10 @@ export function makeStore({ preloadedState, storage }: MakeStoreOptions = {}) {
 
   if (storage) {
     listenerMiddleware.startListening.withTypes<RootState>()({
-      predicate: (_action, currentState, previousState) =>
-        currentState.habits !== previousState.habits,
+      // Habits replaced from another tab's save are already in storage.
+      predicate: (action, currentState, previousState) =>
+        currentState.habits !== previousState.habits &&
+        !habitsReplaced.match(action),
       effect: (_action, api) => {
         saveHabitsState(api.getState().habits, storage);
       },

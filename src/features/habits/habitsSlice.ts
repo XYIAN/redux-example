@@ -62,8 +62,13 @@ export const habitsSlice = createSlice({
       const index = state.habits.findIndex((h) => h.id === action.payload);
       if (index !== -1) state.habits.splice(index, 1);
     },
+    /** Replaces all habits, e.g. after another tab saved a newer list. */
+    habitsReplaced(state, action: PayloadAction<Habit[]>) {
+      state.habits = action.payload;
+    },
   },
 });
 
-export const { addHabit, toggleCompletion, removeHabit } = habitsSlice.actions;
+export const { addHabit, toggleCompletion, removeHabit, habitsReplaced } =
+  habitsSlice.actions;
 export default habitsSlice.reducer;

@@ -40,27 +40,26 @@ describe("loadHabitsState", () => {
       "habits that are not an array",
       JSON.stringify({ version: 1, habits: {} }),
     ],
-    [
-      "a habit missing fields",
-      JSON.stringify({ version: 1, habits: [{ id: "h1" }] }),
-    ],
-    [
-      "an invalid frequency",
-      JSON.stringify({
-        version: 1,
-        habits: [{ ...habit, frequency: "hourly" }],
-      }),
-    ],
-    [
-      "an invalid completion date",
-      JSON.stringify({
-        version: 1,
-        habits: [{ ...habit, completedDates: ["yesterday"] }],
-      }),
-    ],
   ])("returns undefined for %s", (_label, raw) => {
     storage().setItem(STORAGE_KEY, raw);
     expect(loadHabitsState(storage())).toBeUndefined();
+  });
+
+  it.each([
+    ["missing fields", { id: "h2" }],
+    ["an invalid frequency", { ...habit, id: "h2", frequency: "hourly" }],
+    [
+      "an invalid completion date",
+      { ...habit, id: "h2", completedDates: ["yesterday"] },
+    ],
+    ["a repeated id", { ...habit, name: "Duplicate" }],
+  ])("drops a habit with %s but keeps the valid ones", (_label, badHabit) => {
+    const other: Habit = { ...habit, id: "h3", name: "Run" };
+    storage().setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 1, habits: [habit, badHabit, other] }),
+    );
+    expect(loadHabitsState(storage())).toEqual({ habits: [habit, other] });
   });
 
   it("returns undefined when storage cannot be read", () => {
